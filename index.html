@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>席替えツール</title>
+<style>
+  :root {
+    --bg: #f5f1e8;
+    --ink: #2a2a2a;
+    --paper: #ffffff;
+    --line: #d4cfc0;
+    --accent: #c8553d;
+    --accent-soft: #f0d9d2;
+    --green: #5a8a5a;
+    --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 20px;
+    min-height: 100vh;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 28px;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+  }
+  h1::before {
+    content: "📚 ";
+  }
+  .subtitle {
+    color: #888;
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    border-left: 4px solid var(--accent);
+    padding-left: 10px;
+  }
+  .row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field label {
+    font-size: 12px;
+    color: #666;
+    font-weight: 600;
+  }
+  input[type="number"], textarea {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fafaf7;
+  }
+  input[type="number"] {
+    width: 80px;
+  }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    resize: vertical;
+  }
+  button {
+    border: none;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.1s, box-shadow 0.1s;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  button:active {
+    transform: translateY(0);
+  }
+  button.primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  button.green {
+    background: var(--green);
+    color: white;
+    border-color: var(--green);
+  }
+  .button-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .teacher-desk {
+    text-align: center;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 10px;
+    margin: 0 auto 20px;
+    width: 140px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .seat-grid {
+    display: grid;
+    gap: 12px;
+    justify-content: center;
+    margin: 20px auto;
+  }
+  .seat {
+    width: 130px;
+    height: 70px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--paper);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    position: relative;
+    font-size: 14px;
+    box-shadow: 1px 2px 3px var(--shadow);
+    overflow: hidden;
+  }
+  .seat .student-num {
+    flex: 0 0 24px;
+    height: 100%;
+    background: var(--accent-soft);
+    border-right: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .seat .name-block {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 4px;
+    min-width: 0;
+  }
+  .seat .kana {
+    font-size: 9px;
+    color: #888;
+    line-height: 1.1;
+    margin-bottom: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .seat .name {
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.2;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .seat.empty {
+    background: #f5f5f5;
+    border-style: dashed;
+    border-color: #ccc;
+  }
+  .seat.empty .name { color: #bbb; font-weight: 400; }
+  .seat.fixed {
+    background: #fff7e6;
+    border-color: #d4a017;
+    border-width: 2px;
+  }
+  .seat.fixed::after {
+    content: "📌";
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 11px;
+  }
+  .seat {
+    cursor: pointer;
+  }
+  .seat:hover {
+    background: #fffaf0;
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .seat.fixed:hover {
+    background: #fff5d6;
+  }
+  /* 並べ替えプレビュー中はクリック不可 */
+  .seat-grid.sort-preview .seat {
+    cursor: not-allowed;
+    opacity: 0.85;
+  }
+  .seat-grid.sort-preview .seat:hover {
+    background: var(--paper);
+    box-shadow: 1px 2px 3px var(--shadow);
+  }
+  .fix-mode-help {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: #fff7e6;
+    border: 1px solid #d4a017;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #6b5500;
+  }
+  .sort-mode-help {
+    margin-top: 8px;
+    padding: 10px 14px;
+    background: #e8f4e8;
+    border: 1px solid #5a8a5a;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #335533;
+  }
+  button#swapModeBtn.active {
+    background: #2196f3;
+    color: white;
+    border-color: #2196f3;
+  }
+  .swap-mode-help {
+    margin-top: 8px;
+    padding: 10px 14px;
+    background: #e3f2fd;
+    border: 1px solid #2196f3;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #0d47a1;
+  }
+  /* 入れ替えモード中のセル表示 */
+  .seat-grid.swap-mode .seat:not(.fixed) {
+    border-color: #2196f3;
+    border-style: dashed;
+  }
+  .seat-grid.swap-mode .seat:not(.fixed):hover {
+    background: #e3f2fd;
+    box-shadow: 0 0 0 2px #2196f3;
+  }
+  .seat-grid.swap-mode .seat.fixed {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .seat-grid.swap-mode .seat.fixed:hover {
+    background: #fff7e6;
+    box-shadow: 1px 2px 3px var(--shadow);
+  }
+
+  /* 生徒選択モーダル */
+  .modal-backdrop {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal {
+    background: var(--paper);
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 400px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .modal h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+  }
+  .modal .student-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 50vh;
+    overflow-y: auto;
+    margin-bottom: 12px;
+  }
+  .modal .student-item {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    cursor: pointer;
+    background: var(--paper);
+    text-align: left;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal .student-item:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .modal .student-item .num {
+    min-width: 28px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .modal .student-item .kana {
+    font-size: 10px;
+    color: #888;
+    display: block;
+  }
+  .modal .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .modal .empty-msg {
+    color: #aaa;
+    padding: 20px;
+    text-align: center;
+  }
+  .view-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .view-toggle button {
+    flex: 1;
+    max-width: 200px;
+  }
+  .view-toggle button.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .view-label {
+    text-align: center;
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .stats {
+    font-size: 12px;
+    color: #666;
+    margin-top: 8px;
+  }
+  input[type="file"] { display: none; }
+  .file-label {
+    display: inline-block;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--paper);
+  }
+  .file-label:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  .history-info {
+    font-size: 12px;
+    color: #5a8a5a;
+    margin-top: 8px;
+  }
+  .no-history {
+    color: #aaa;
+  }
+
+  /* 印刷用 */
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  @media print {
+    html, body {
+      background: white !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    body { font-size: 12pt; }
+    .no-print { display: none !important; }
+    .panel { box-shadow: none; border: none; padding: 0; margin: 0; page-break-inside: avoid; }
+    .seat { box-shadow: none; }
+    .print-page {
+      page-break-after: always;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .print-page:last-child { page-break-after: auto; }
+    .print-title {
+      text-align: center;
+      font-size: 20pt;
+      margin: 0 0 10mm 0;
+      font-weight: 700;
+    }
+    .print-page .teacher-desk {
+      margin: 0 auto 8mm;
+    }
+    .print-page .teacher-desk.bottom {
+      margin: 8mm auto 0;
+    }
+    .seat-grid {
+      margin: 0 auto !important;
+    }
+    /* 固定席のロックマークは印刷時も残す。背景は薄く */
+    .seat.fixed { background: #fff7e6 !important; }
+  }
+  .print-page { display: block; }
+  body:not(.printing) .print-only { display: none; }
+  body.printing .screen-only { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="screen-only">
+    <h1>席替えツール</h1>
+    <div class="subtitle">クラスの席替えを公平にランダム配置。前回隣だった人は離します。</div>
+
+    <div class="panel no-print">
+      <h2>1. 設定</h2>
+      <div class="row">
+        <div class="field">
+          <label>横の列数（教卓に対して）</label>
+          <input type="number" id="cols" value="6" min="1" max="20">
+        </div>
+        <div class="field" style="flex: 1; min-width: 300px;">
+          <label>各列の縦席数（黒板・教卓に向かって左から右の順、カンマ区切り）</label>
+          <input type="text" id="colHeights" value="5,6,6,6,6,5" placeholder="例: 5,6,6,6,6,5">
+        </div>
+      </div>
+      <div class="field" style="margin-top: 12px;">
+        <label>名簿（Excelから「番号 / 名前 / 読みがな / 点数(任意)」の3〜4列をコピペ）</label>
+        <textarea id="namelist" placeholder="1	山田太郎	やまだたろう	85&#10;2	鈴木花子	すずきはなこ	62&#10;3	佐藤次郎	さとうじろう	74&#10;...（点数は任意。3列のみでも動作します）"></textarea>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="history-info" id="historyInfo"></div>
+    </div>
+
+    <div class="panel no-print">
+      <h2>2. 操作</h2>
+      <div class="button-row">
+        <button class="primary" id="shuffleBtn">🎲 席替え抽選</button>
+        <label id="gradePairLabel" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fafaf7; cursor: pointer; font-size: 13px; user-select: none;">
+          <input type="checkbox" id="gradePairChk" style="cursor: pointer;">
+          📊 左右で成績差をつける
+        </label>
+        <label id="lowFrontLabel" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fafaf7; cursor: pointer; font-size: 13px; user-select: none;">
+          <input type="checkbox" id="lowFrontChk" style="cursor: pointer;">
+          📍 成績の低いペアを前列に
+        </label>
+        <button id="swapModeBtn">🔄 席配置プレビュー（入れ替え）</button>
+        <button id="sortBtn">🔢 出席番号順に並べる</button>
+        <button id="commitSortBtn" style="display:none; background: #fff7e6; border-color: #d4a017;">⚡ この配置を起点にする</button>
+        <button class="green" id="printBtn">🖨️ 印刷（PDF出力）</button>
+        <button id="exportBtn">💾 書き出し</button>
+        <label class="file-label" for="importFile">📂 読み込み</label>
+        <input type="file" id="importFile" accept=".json">
+        <button id="clearHistoryBtn">履歴クリア</button>
+      </div>
+      <div id="normalModeHelp" class="fix-mode-help">
+        💡 <strong>席をクリック</strong>すると、その席を📌固定（抽選で動かさない）にできます。固定席をもう一度クリックすると解除されます。空席をクリックすると生徒を選んで割り当てできます。
+      </div>
+      <div id="swapModeHelp" class="swap-mode-help" style="display:none;">
+        🔄 <strong>入れ替えモード</strong>：席をクリックして名簿から生徒を選ぶと、その生徒ともとの生徒が自動的に入れ替わります。📌固定席は変更できません。もう一度「🔄」ボタンを押すと終了します。
+      </div>
+      <div id="sortModeHelp" class="sort-mode-help" style="display:none;">
+        🔢 出席番号順のプレビュー表示中（<span id="sortPatternLabel"></span>）。「⚡ この配置を起点にする」を押すと確定。もう一度「🔢」を押すと別のパターンに切り替わります。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>3. 席の配置</h2>
+      <div class="view-toggle no-print">
+        <button id="viewStudent" class="active">👨‍🎓 生徒側から</button>
+        <button id="viewTeacher">👨‍🏫 教師側から</button>
+      </div>
+      <div class="view-label" id="viewLabel">生徒側から見た図（教卓が前）</div>
+      <div class="teacher-desk" id="teacherDeskTop">教卓</div>
+      <div class="seat-grid" id="seatGrid"></div>
+      <div class="teacher-desk" id="teacherDeskBottom" style="display:none;">教卓</div>
+    </div>
+  </div>
+
+  <!-- 印刷用ページ -->
+  <div class="print-only" id="printArea"></div>
+</div>
+
+<script>
+const STORAGE_KEY = 'sekigae_last_layout';
+
+let currentLayout = null; // { cols, colHeights, maxRows, seats: [{r,c,name,num,kana,fixed}] }
+let currentView = 'student'; // 'student' or 'teacher'
+let fixedAssignments = {}; // {"r,c": personObj} ユーザーが手動で割り当てた固定席
+let sortPreviewLayout = null; // 並べ替えプレビュー中の一時的な配置(確定前)
+let sortPatternIndex = -1; // 並べ替えパターンのインデックス(-1=プレビュー終了)
+let swapMode = false; // 入れ替えモード中かどうか
+const SORT_PATTERNS = [
+  { id: 'A', label: 'パターンA：左上から右へ、上から下へ（横書き読み）' },
+  { id: 'B', label: 'パターンB：右上から左へ、上から下へ' },
+  { id: 'C', label: 'パターンC：左上から下へ、その後右の列へ' },
+  { id: 'D', label: 'パターンD：右上から下へ、その後左の列へ' }
+];
+
+// ---- ユーティリティ ----
+function $(id) { return document.getElementById(id); }
+
+function getNameList() {
+  return $('namelist').value
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(s => s.length > 0)
+    .map(line => {
+      const parts = line.split(/\t|,|\s{2,}/).map(p => p.trim()).filter(p => p);
+      // 4列目があれば点数として解釈、数値化できなければ null
+      let score = null;
+      if (parts.length >= 4) {
+        const v = parseFloat(parts[3]);
+        if (!isNaN(v)) score = v;
+      }
+      if (parts.length >= 3) {
+        return { num: parts[0], name: parts[1], kana: parts[2], score };
+      } else if (parts.length === 2) {
+        return { num: parts[0], name: parts[1], kana: '', score };
+      } else {
+        return { num: '', name: parts[0], kana: '', score };
+      }
+    });
+}
+
+// 列ごとの縦席数を取得し、{cols, colHeights, validSeats} を返す
+// validSeats: 席が存在する [r, c] の配列。短い列は教卓側(r=0)に詰める＝上揃え
+function getGridConfig() {
+  const cols = parseInt($('cols').value) || 0;
+  const raw = $('colHeights').value
+    .split(/[,、\s]+/)
+    .map(s => s.trim())
+    .filter(s => s.length > 0)
+    .map(s => parseInt(s));
+  // 長さを cols に揃える(足りなければ最後の値で埋める、多ければ切る)
+  const colHeights = [];
+  for (let c = 0; c < cols; c++) {
+    if (c < raw.length && !isNaN(raw[c]) && raw[c] > 0) {
+      colHeights.push(raw[c]);
+    } else if (raw.length > 0) {
+      colHeights.push(raw[raw.length - 1]);
+    } else {
+      colHeights.push(0);
+    }
+  }
+  const maxRows = colHeights.length > 0 ? Math.max(...colHeights) : 0;
+  const validSeats = [];
+  for (let c = 0; c < cols; c++) {
+    // 上揃え: r=0 から colHeights[c]-1 まで席が存在
+    for (let r = 0; r < colHeights[c]; r++) {
+      validSeats.push([r, c]);
+    }
+  }
+  return { cols, colHeights, maxRows, validSeats, totalSeats: validSeats.length };
+}
+
+function updateStats() {
+  const persons = getNameList();
+  const cfg = getGridConfig();
+  const fixedCount = Object.keys(fixedAssignments).length;
+  let msg = `名簿: ${persons.length}人 / 席: ${cfg.totalSeats}席`;
+  if (fixedCount > 0) msg += ` / 固定席: ${fixedCount}`;
+  if (persons.length > cfg.totalSeats) {
+    msg += ' ⚠️ 席が足りません';
+  } else {
+    msg += `（空席: ${cfg.totalSeats - persons.length}）`;
+  }
+  $('stats').textContent = msg;
+}
+
+// 設定変更時にライブビューを更新
+function refreshLiveView() {
+  // 並べ替えプレビュー中だった場合は解除
+  if (sortPreviewLayout) {
+    sortPreviewLayout = null;
+    sortPatternIndex = -1;
+    $('sortModeHelp').style.display = 'none';
+    $('commitSortBtn').style.display = 'none';
+  }
+  // 入れ替えモード中だった場合は解除
+  if (swapMode) {
+    swapMode = false;
+    $('swapModeBtn').classList.remove('active');
+    $('swapModeBtn').textContent = '🔄 席配置プレビュー（入れ替え）';
+    $('swapModeHelp').style.display = 'none';
+    $('normalModeHelp').style.display = 'block';
+  }
+  // 名簿から消えた生徒が固定席にいたら、その固定席を解除する
+  cleanupFixedAssignments();
+  // 現在のグリッドに含まれない位置の固定席も解除
+  const cfg = getGridConfig();
+  const validKeys = new Set(cfg.validSeats.map(([r, c]) => `${r},${c}`));
+  for (const key in fixedAssignments) {
+    if (!validKeys.has(key)) {
+      delete fixedAssignments[key];
+    }
+  }
+  saveFixedAssignments();
+  updateStats();
+  // 抽選結果(currentLayout)があれば、それを表示し続ける。
+  // ただし、現在の設定とサイズ違いになったら、currentLayoutは無効化してライブビューに戻す。
+  if (currentLayout) {
+    const cfg2 = getGridConfig();
+    const sizeChanged = currentLayout.cols !== cfg2.cols ||
+                        !Array.isArray(currentLayout.colHeights) ||
+                        currentLayout.colHeights.length !== cfg2.colHeights.length ||
+                        !currentLayout.colHeights.every((h, i) => h === cfg2.colHeights[i]);
+    if (sizeChanged) {
+      currentLayout = null;
+    }
+  }
+  renderGrid(currentLayout, currentView);
+}
+
+// 名簿から消えた生徒の固定席を解除
+function cleanupFixedAssignments() {
+  const persons = getNameList();
+  const validNames = new Set(persons.map(p => p.name));
+  let changed = false;
+  for (const key in fixedAssignments) {
+    if (!validNames.has(fixedAssignments[key].name)) {
+      delete fixedAssignments[key];
+      changed = true;
+    }
+  }
+  if (changed) saveFixedAssignments();
+}
+
+function updateHistoryInfo() {
+  const last = loadLastLayout();
+  if (last) {
+    $('historyInfo').innerHTML = `📋 前回の配置あり（${last.savedAt}）— 次回はこれと違う配置にします`;
+    $('historyInfo').classList.remove('no-history');
+  } else {
+    $('historyInfo').innerHTML = '<span class="no-history">前回の配置はまだ保存されていません</span>';
+  }
+}
+
+// ---- 履歴の保存 ----
+const FIXED_KEY = 'sekigae_fixed_assignments';
+
+function loadLastLayout() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function saveLastLayout(layout) {
+  const data = {
+    ...layout,
+    savedAt: new Date().toLocaleString('ja-JP')
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function saveFixedAssignments() {
+  try {
+    localStorage.setItem(FIXED_KEY, JSON.stringify(fixedAssignments));
+  } catch (e) {}
+}
+
+function loadFixedAssignments() {
+  try {
+    const raw = localStorage.getItem(FIXED_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) { return {}; }
+}
+
+// ---- 席替えアルゴリズム ----
+// 前回の隣接ペア (8方向: 前後左右+斜め) を取得
+function getAdjacentPairs(layout) {
+  if (!layout || !layout.seats) return new Set();
+  const grid = {};
+  layout.seats.forEach(s => { grid[`${s.r},${s.c}`] = s.name; });
+  const pairs = new Set();
+  // 重複を避けるため、走査する方向は4方向だけにする
+  // (各ペアは双方向のうちどちらかで必ず数えられる)
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const key in grid) {
+    const [r, c] = key.split(',').map(Number);
+    const name = grid[key];
+    if (!name) continue;
+    for (const [dr, dc] of dirs) {
+      const nr = r+dr, nc = c+dc;
+      const other = grid[`${nr},${nc}`];
+      if (other) {
+        const pair = [name, other].sort().join('|');
+        pairs.add(pair);
+      }
+    }
+  }
+  return pairs;
+}
+
+// 各席ごとの前回の名前
+function getSeatNameMap(layout) {
+  const map = {};
+  if (!layout || !layout.seats) return map;
+  layout.seats.forEach(s => { map[`${s.r},${s.c}`] = s.name; });
+  return map;
+}
+
+// 配置のスコア計算: 値が低いほど良い
+// - 前回と同じ席にいる人数 (大ペナルティ)
+// - 前回隣だったペアが再び隣接 (大ペナルティ)
+function scoreAssignment(assignment, prevAdjPairs, prevSeatMap, freeNames, opts) {
+  // freeNames: 抽選対象の生徒名Set。固定席の生徒は対象外。
+  // opts: { gradePairing: bool, highSet: Set<name>, lowSet: Set<name>, scoreByName: Map<name,score>,
+  //         lowFront: bool, validSeats: [[r,c],...] }
+  let sameSeat = 0;
+  let adjReunion = 0;
+  for (const key in assignment) {
+    const name = assignment[key];
+    if (!name) continue;
+    // 同じ席はハード制約だが、念のためソフトスコアにも入れておく(固定席除く)
+    if (freeNames && freeNames.has(name) && prevSeatMap[key] === name) sameSeat++;
+  }
+  // 8方向のうち重複しない4方向で走査
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const key in assignment) {
+    const [r, c] = key.split(',').map(Number);
+    const name = assignment[key];
+    if (!name) continue;
+    for (const [dr, dc] of dirs) {
+      const nKey = `${r+dr},${c+dc}`;
+      const other = assignment[nKey];
+      if (other) {
+        const pair = [name, other].sort().join('|');
+        if (prevAdjPairs.has(pair)) adjReunion++;
+      }
+    }
+  }
+
+  // 成績ペアスコア: 左右隣 (同じ行で c が隣接) が「上位×下位」になっていないペアの数
+  let gradeMismatch = 0;
+  let gradeDiffSum = 0; // 参考: 成績差の合計(大きいほど良い→負号で加算)
+  if (opts && opts.gradePairing && opts.highSet && opts.lowSet) {
+    for (const key in assignment) {
+      const [r, c] = key.split(',').map(Number);
+      const name = assignment[key];
+      if (!name) continue;
+      // 右隣だけチェック(左右は対称なので重複しないように)
+      const rightKey = `${r},${c+1}`;
+      const right = assignment[rightKey];
+      if (!right) continue;
+      const aHigh = opts.highSet.has(name);
+      const aLow = opts.lowSet.has(name);
+      const bHigh = opts.highSet.has(right);
+      const bLow = opts.lowSet.has(right);
+      // 上位×下位の組み合わせならOK、そうでなければカウント
+      const isPair = (aHigh && bLow) || (aLow && bHigh);
+      if (!isPair) {
+        gradeMismatch++;
+      }
+      // 成績差(大きいほどgood)
+      const sA = opts.scoreByName.get(name);
+      const sB = opts.scoreByName.get(right);
+      if (sA != null && sB != null) {
+        gradeDiffSum += Math.abs(sA - sB);
+      }
+    }
+  }
+
+  // 低いペアを前列に: ペアは固定区切り(c=0,1 / c=2,3 / ...)
+  // 各ペアの最低点 × そのペアのr の合計を最小化
+  // 「低い最低点のペアほど 小さい r (前列)に来ると 合計が小さくなる」性質を利用
+  let lowFrontScore = 0;
+  let lowFrontPairsCount = 0;
+  if (opts && opts.lowFront && opts.scoreByName) {
+    // ペア単位で走査
+    for (const key in assignment) {
+      const [r, c] = key.split(',').map(Number);
+      // 偶数のcだけを「ペアの左側」として処理(c=0,2,4,...)
+      if (c % 2 !== 0) continue;
+      const name = assignment[key];
+      const rightKey = `${r},${c+1}`;
+      const right = assignment[rightKey];
+      // ペアの最低点を求める
+      const sA = name ? opts.scoreByName.get(name) : null;
+      const sB = right ? opts.scoreByName.get(right) : null;
+      let pairMin = null;
+      if (sA != null && sB != null) pairMin = Math.min(sA, sB);
+      else if (sA != null) pairMin = sA;
+      else if (sB != null) pairMin = sB;
+      // 両方null(点数なし or 空席)のペアは評価から除外
+      if (pairMin == null) continue;
+      // r * pairMin を合計。点数が低いほどr=0(前)に行くと合計が小さくなる
+      lowFrontScore += r * pairMin;
+      lowFrontPairsCount++;
+    }
+  }
+
+  // 成績ペア優先モードでは、前回履歴の制約は弱める(係数を下げる)
+  // 通常モード: sameSeat * 1000 + adjReunion * 5
+  // 成績ペアモード: gradeMismatch * 100 + 前回履歴ペナルティは弱め
+  // lowFront: r × pairMin の合計を最大化(並べ替え不等式: rとpairMinが正相関のとき最大)
+  //   = 点数低いペアは r小(前)、点数高いペアは r大(後ろ) になる
+  let total;
+  if (opts && (opts.gradePairing || opts.lowFront)) {
+    // 成績関連オプションONのとき
+    total = gradeMismatch * 100 + sameSeat * 10 + adjReunion * 1 - gradeDiffSum * 0.01;
+    if (opts.lowFront) {
+      // lowFrontScoreが大きいほど良い(正相関)ので、totalから引く
+      total -= lowFrontScore * 0.1;
+    }
+  } else {
+    total = sameSeat * 1000 + adjReunion * 5;
+  }
+  return { total, sameSeat, adjReunion, gradeMismatch, gradeDiffSum, lowFrontScore, lowFrontPairsCount };
+}
+
+function generateLayout(persons, options) {
+  const opts = options || {};
+  const gradePairing = !!opts.gradePairing;
+  const lowFront = !!opts.lowFront;
+  const cfg = getGridConfig();
+  if (persons.length > cfg.totalSeats) {
+    alert(`名簿(${persons.length}人)が席数(${cfg.totalSeats}席)より多いです。設定を確認してください。`);
+    return null;
+  }
+  if (cfg.totalSeats === 0) {
+    alert('座席が設定されていません。');
+    return null;
+  }
+
+  // 成績関連オプション時の事前準備: 点数マップを作成
+  // 点数がある生徒だけを対象に中央値で二分する。点数なしの生徒は「中間」扱いで両方に属さない
+  let highSet = new Set();
+  let lowSet = new Set();
+  let scoreByName = new Map();
+  if (gradePairing || lowFront) {
+    const scored = persons.filter(p => p.score != null);
+    if (scored.length < 2) {
+      alert('⚠️ 成績ペア機能を使うには、名簿の4列目に点数を2人以上入力してください。');
+      return null;
+    }
+    scored.forEach(p => scoreByName.set(p.name, p.score));
+    if (gradePairing) {
+      // 点数の昇順でソートして上下に二分
+      const sorted = [...scored].sort((a, b) => a.score - b.score);
+      const half = Math.floor(sorted.length / 2);
+      // 下位 = 前半, 上位 = 後半。奇数の場合は中央の人を「中間」として除外
+      for (let i = 0; i < half; i++) lowSet.add(sorted[i].name);
+      for (let i = sorted.length - half; i < sorted.length; i++) highSet.add(sorted[i].name);
+    }
+  }
+
+  // 固定席の検証
+  // fixedAssignments の生徒が現在の名簿にいるかチェック
+  const personByName = new Map();
+  persons.forEach(p => personByName.set(p.name, p));
+  const validFixed = {}; // "r,c" -> person
+  for (const key in fixedAssignments) {
+    const fp = fixedAssignments[key];
+    const [r, c] = key.split(',').map(Number);
+    // 席が現在のグリッド内に存在するか
+    const seatExists = cfg.validSeats.some(([sr, sc]) => sr === r && sc === c);
+    if (!seatExists) continue;
+    // 生徒が名簿にいるか(名前で照合)
+    const p = personByName.get(fp.name);
+    if (p) {
+      validFixed[key] = p;
+    }
+  }
+
+  // 固定席に既に割り当てられた生徒
+  const fixedNames = new Set(Object.values(validFixed).map(p => p.name));
+  // 抽選対象の生徒(固定席にいない人)
+  const freePersons = persons.filter(p => !fixedNames.has(p.name));
+  // 抽選対象の席(固定されていない席)
+  const fixedSeatKeys = new Set(Object.keys(validFixed));
+  const freeSeats = cfg.validSeats.filter(([r, c]) => !fixedSeatKeys.has(`${r},${c}`));
+
+  if (freePersons.length > freeSeats.length) {
+    alert(`抽選対象の人数(${freePersons.length}人)が抽選対象の席数(${freeSeats.length}席)より多いです。`);
+    return null;
+  }
+
+  // 履歴: currentLayoutがあればそれを「前回」とする
+  // (currentLayoutがnullなら、初回抽選なのでハード制約・ソフト制約は適用しない)
+  // 成績ペアモード時は、前回と同じ席のハード制約は適用しない(緩める方針)
+  const lastLayout = currentLayout;
+  const useHistory = lastLayout &&
+                     lastLayout.cols === cfg.cols &&
+                     Array.isArray(lastLayout.colHeights) &&
+                     lastLayout.colHeights.length === cfg.colHeights.length &&
+                     lastLayout.colHeights.every((h, i) => h === cfg.colHeights[i]);
+  const prevAdjPairs = useHistory ? getAdjacentPairs(lastLayout) : new Set();
+  const prevSeatMap = useHistory ? getSeatNameMap(lastLayout) : {};
+
+  // ハード制約「全員必ず席を変わる」の対象生徒
+  // = 抽選対象の生徒のうち、前回のレイアウトに存在した人
+  // 成績ペアモード or 低いペアを前モードではハード制約を外す
+  const freeNamesSet = new Set(freePersons.map(p => p.name));
+  const hardConstrainedNames = new Set();
+  if (useHistory && !gradePairing && !lowFront) {
+    for (const key in prevSeatMap) {
+      const name = prevSeatMap[key];
+      if (freeNamesSet.has(name)) {
+        hardConstrainedNames.add(name);
+      }
+    }
+  }
+
+  // スコア計算用のオプション
+  const scoreOpts = {
+    gradePairing,
+    lowFront,
+    highSet,
+    lowSet,
+    scoreByName
+  };
+
+  // 抽選: ハード制約を満たす配置を探す
+  // 戦略: 大量に試行し、ハード制約を満たすものの中から最良スコアを採用
+  const TRIALS = 2000;
+  let bestValid = null;
+  let bestValidScore = Infinity;
+  let bestInvalid = null;
+  let bestInvalidScore = Infinity;
+  let bestInvalidSameSeat = Infinity;
+
+  for (let t = 0; t < TRIALS; t++) {
+    const shuffled = [...freePersons];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const shuffledSeats = [...freeSeats];
+    for (let i = shuffledSeats.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledSeats[i], shuffledSeats[j]] = [shuffledSeats[j], shuffledSeats[i]];
+    }
+
+    // assignment: "r,c" -> person object
+    const assignment = {};
+    // 固定席を先に配置
+    for (const key in validFixed) {
+      assignment[key] = validFixed[key];
+    }
+    // 残りをシャッフル順に割り当て
+    for (let i = 0; i < shuffledSeats.length; i++) {
+      const [r, c] = shuffledSeats[i];
+      assignment[`${r},${c}`] = i < shuffled.length ? shuffled[i] : null;
+    }
+
+    // ハード制約チェック: hardConstrainedNamesの生徒が全員、前回と違う席にいるか
+    // (gradePairing時は hardConstrainedNames が空なので、常にOK扱いになる)
+    let hardOK = true;
+    if (useHistory && hardConstrainedNames.size > 0) {
+      for (const key in assignment) {
+        const p = assignment[key];
+        if (!p) continue;
+        if (hardConstrainedNames.has(p.name)) {
+          if (prevSeatMap[key] === p.name) {
+            hardOK = false;
+            break;
+          }
+        }
+      }
+    }
+
+    const nameAssignment = {};
+    for (const k in assignment) {
+      nameAssignment[k] = assignment[k] ? assignment[k].name : null;
+    }
+    const score = scoreAssignment(nameAssignment, prevAdjPairs, prevSeatMap, freeNamesSet, scoreOpts);
+
+    if (hardOK) {
+      if (score.total < bestValidScore) {
+        bestValidScore = score.total;
+        bestValid = { assignment, score };
+        if (score.adjReunion === 0) {
+          // 最善が見つかったので早めに打ち切ってもよいが、続行
+        }
+      }
+    } else {
+      // ハード制約を満たせない場合の保険として記録
+      if (score.sameSeat < bestInvalidSameSeat ||
+          (score.sameSeat === bestInvalidSameSeat && score.total < bestInvalidScore)) {
+        bestInvalidSameSeat = score.sameSeat;
+        bestInvalidScore = score.total;
+        bestInvalid = { assignment, score };
+      }
+    }
+  }
+
+  let best;
+  let hardConstraintMet;
+  if (bestValid) {
+    best = bestValid;
+    hardConstraintMet = true;
+  } else if (bestInvalid) {
+    // 警告を表示して、最も「同じ席」が少ない結果を採用
+    const proceed = confirm(
+      `⚠️ 「全員が前回と違う席に移動する」条件を完全に満たす配置が見つかりませんでした。\n` +
+      `(${bestInvalid.score.sameSeat}人が前回と同じ席のままになります)\n\n` +
+      `この結果で抽選を完了しますか？\n` +
+      `「キャンセル」を押すと抽選を中止します。`
+    );
+    if (!proceed) return null;
+    best = bestInvalid;
+    hardConstraintMet = false;
+  } else {
+    alert('配置を生成できませんでした。');
+    return null;
+  }
+
+  // ---- 局所最適化(2-opt swap) ----
+  // 成績関連オプションONのときのみ実行。任意の2席の生徒を入れ替えてスコアが改善するなら採用
+  // これを改善がなくなるまで繰り返す
+  if (gradePairing || lowFront) {
+    const assignment = best.assignment;
+    const fixedKeys = new Set(Object.keys(validFixed));
+    // 入れ替え可能な席のキー一覧(固定席は除く)
+    const swappableKeys = Object.keys(assignment).filter(k => !fixedKeys.has(k));
+    let improved = true;
+    let iters = 0;
+    const MAX_ITERS = 200; // 安全弁
+    while (improved && iters < MAX_ITERS) {
+      improved = false;
+      iters++;
+      for (let i = 0; i < swappableKeys.length; i++) {
+        for (let j = i + 1; j < swappableKeys.length; j++) {
+          const k1 = swappableKeys[i], k2 = swappableKeys[j];
+          const p1 = assignment[k1], p2 = assignment[k2];
+          // 両方nullの入れ替えは無意味
+          if (!p1 && !p2) continue;
+          // 入れ替え試行
+          assignment[k1] = p2;
+          assignment[k2] = p1;
+          const nameAss = {};
+          for (const k in assignment) nameAss[k] = assignment[k] ? assignment[k].name : null;
+          const newScore = scoreAssignment(nameAss, prevAdjPairs, prevSeatMap, freeNamesSet, scoreOpts);
+          if (newScore.total < best.score.total - 1e-9) {
+            // 改善した
+            best = { assignment, score: newScore };
+            improved = true;
+          } else {
+            // 戻す
+            assignment[k1] = p1;
+            assignment[k2] = p2;
+          }
+        }
+      }
+    }
+  }
+
+  // 結果を seats 配列形式に変換
+  const seats = [];
+  for (const [r, c] of cfg.validSeats) {
+    const p = best.assignment[`${r},${c}`];
+    const key = `${r},${c}`;
+    seats.push({
+      r, c,
+      name: p ? p.name : null,
+      num: p ? p.num : null,
+      kana: p ? p.kana : null,
+      score: p && p.score != null ? p.score : null,
+      fixed: !!validFixed[key]
+    });
+  }
+
+  return {
+    cols: cfg.cols,
+    colHeights: cfg.colHeights,
+    maxRows: cfg.maxRows,
+    seats,
+    meta: {
+      total: persons.length,
+      fixed: Object.keys(validFixed).length,
+      sameSeat: best.score.sameSeat,
+      adjReunion: best.score.adjReunion,
+      historyUsed: useHistory,
+      hardConstraintMet,
+      gradePairing,
+      gradeMismatch: best.score.gradeMismatch || 0,
+      lowFront,
+      lowFrontScore: best.score.lowFrontScore || 0,
+      lowFrontPairsCount: best.score.lowFrontPairsCount || 0
+    }
+  };
+}
+
+// ---- 描画 ----
+// 生徒側から見た図: 教卓が上にある。画像の通り、右上が席番号1で、左上が大きい番号、つまり右から左へ番号が振られる。
+// ただしユーザーは番号にこだわらない可能性があるため、シンプルに r=0 が前(教卓側)、c=0 が左 として描画する。
+// 生徒視点 = 教卓が上(画面上部)、左右はそのまま
+// 教師視点 = 教卓が下(画面下部)、左右は反転(教師から見た左は生徒から見ると右)
+
+// 現在の設定または抽選結果に基づいてグリッドを描画
+// 表示の優先順位:
+//   1. sortPreviewLayout があれば、それを表示(並べ替えプレビュー中)
+//   2. currentLayout があれば、それを表示。fixedAssignments も重ね合わせる
+//   3. なければ、設定だけの空のグリッド(初期画面)。fixedAssignments を反映
+function renderGrid(layout, view) {
+  const grid = $('seatGrid');
+  grid.innerHTML = '';
+  grid.classList.toggle('sort-preview', !!sortPreviewLayout);
+  grid.classList.toggle('swap-mode', swapMode && !sortPreviewLayout);
+
+  let cols, colHeights, maxRows, seatMap = {};
+
+  if (sortPreviewLayout) {
+    cols = sortPreviewLayout.cols;
+    colHeights = sortPreviewLayout.colHeights;
+    maxRows = sortPreviewLayout.maxRows;
+    sortPreviewLayout.seats.forEach(s => { seatMap[`${s.r},${s.c}`] = s; });
+  } else if (layout) {
+    cols = layout.cols;
+    colHeights = layout.colHeights;
+    maxRows = layout.maxRows;
+    // 抽選結果をベースに描画。fixedAssignmentsで上書きせず、fixedフラグだけ更新する
+    layout.seats.forEach(s => {
+      const key = `${s.r},${s.c}`;
+      // 固定情報は fixedAssignments のキー存在に基づく
+      const isFixed = !!fixedAssignments[key];
+      seatMap[key] = { ...s, fixed: isFixed };
+    });
+  } else {
+    // ライブビュー: 設定だけから空のグリッド + 固定席を反映
+    const cfg = getGridConfig();
+    cols = cfg.cols;
+    colHeights = cfg.colHeights;
+    maxRows = cfg.maxRows;
+    cfg.validSeats.forEach(([r, c]) => {
+      const key = `${r},${c}`;
+      if (fixedAssignments[key]) {
+        const p = fixedAssignments[key];
+        seatMap[key] = { r, c, name: p.name, num: p.num, kana: p.kana, fixed: true };
+      } else {
+        seatMap[key] = { r, c, name: null, num: null, kana: null, fixed: false };
+      }
+    });
+  }
+
+  if (cols === 0 || maxRows === 0) {
+    grid.innerHTML = '<div style="color:#999; padding: 40px; text-align:center;">座席設定を入力してください</div>';
+    grid.style.gridTemplateColumns = '';
+    grid.style.gridTemplateRows = '';
+    return;
+  }
+
+  grid.style.gridTemplateColumns = `repeat(${cols}, 130px)`;
+  grid.style.gridTemplateRows = `repeat(${maxRows}, 70px)`;
+
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < colHeights[c]; r++) {
+      const seat = seatMap[`${r},${c}`];
+      const cell = makeSeatCell(seat, r, c, cols);
+      if (view === 'student') {
+        cell.style.gridColumn = (c + 1);
+        cell.style.gridRow = (r + 1);
+      } else {
+        cell.style.gridColumn = (cols - c);
+        cell.style.gridRow = (maxRows - r);
+      }
+      grid.appendChild(cell);
+    }
+  }
+
+  if (view === 'student') {
+    $('teacherDeskTop').style.display = 'block';
+    $('teacherDeskBottom').style.display = 'none';
+    $('viewLabel').textContent = layout ? '生徒側から見た図（教卓が前）' : '【プレビュー】生徒側から見た図';
+  } else {
+    $('teacherDeskTop').style.display = 'none';
+    $('teacherDeskBottom').style.display = 'block';
+    $('viewLabel').textContent = layout ? '教師側から見た図（教卓側から教室を見た図）' : '【プレビュー】教師側から見た図';
+  }
+}
+
+function makeSeatCell(seatData, r, c, cols) {
+  const div = document.createElement('div');
+  const name = seatData ? seatData.name : null;
+  const num = seatData ? seatData.num : null;
+  const kana = seatData ? seatData.kana : null;
+  const isFixed = seatData ? !!seatData.fixed : false;
+  div.className = 'seat' + (name ? '' : ' empty') + (isFixed ? ' fixed' : '');
+  div.dataset.r = r;
+  div.dataset.c = c;
+  if (name) {
+    div.innerHTML = `
+      <div class="student-num">${num || ''}</div>
+      <div class="name-block">
+        <div class="kana">${kana || ''}</div>
+        <div class="name">${name}</div>
+      </div>
+    `;
+  } else {
+    div.innerHTML = `<div class="name-block"><div class="name">空席</div></div>`;
+  }
+  return div;
+}
+
+// ---- イベント ----
+$('cols').addEventListener('input', () => {
+  const newCols = parseInt($('cols').value) || 0;
+  const cur = $('colHeights').value.split(/[,、\s]+/).filter(s => s.trim());
+  if (cur.length === 0) {
+    $('colHeights').value = Array(newCols).fill(6).join(',');
+  } else if (cur.length < newCols) {
+    const last = cur[cur.length - 1];
+    while (cur.length < newCols) cur.push(last);
+    $('colHeights').value = cur.join(',');
+  } else if (cur.length > newCols) {
+    $('colHeights').value = cur.slice(0, newCols).join(',');
+  }
+  refreshLiveView();
+});
+$('colHeights').addEventListener('input', refreshLiveView);
+$('namelist').addEventListener('input', refreshLiveView);
+
+$('shuffleBtn').addEventListener('click', () => {
+  if (sortPreviewLayout) {
+    alert('「⚡ この配置を起点にする」を押して並べ替えを確定するか、もう一度「🔢」を押してパターンを切り替えてから抽選してください');
+    return;
+  }
+  if (swapMode) exitSwapMode();
+  const persons = getNameList();
+  if (persons.length === 0) {
+    alert('名簿を入力してください');
+    return;
+  }
+  const gradePairing = $('gradePairChk') && $('gradePairChk').checked;
+  const lowFront = $('lowFrontChk') && $('lowFrontChk').checked;
+  const layout = generateLayout(persons, { gradePairing, lowFront });
+  if (!layout) return;
+  currentLayout = layout;
+  saveLastLayout(layout);
+  renderGrid(layout, currentView);
+  updateHistoryInfo();
+  updateStats();
+  const m = layout.meta;
+  if (m.gradePairing || m.lowFront) {
+    let msg = '席替え完了';
+    const tags = [];
+    if (m.gradePairing) tags.push('左右成績差');
+    if (m.lowFront) tags.push('低ペア前列');
+    msg += `(${tags.join('+')})。`;
+    if (m.gradePairing) msg += `左右が上位×下位でないペア: ${m.gradeMismatch}組、`;
+    if (m.lowFront) msg += `低ペア前列スコア: ${m.lowFrontScore.toFixed(0)} (${m.lowFrontPairsCount}ペア、大きいほど良い)、`;
+    msg += `前回と同じ席: ${m.sameSeat}人、前回隣接が再現: ${m.adjReunion}ペア`;
+    console.log(msg);
+  } else if (m.historyUsed) {
+    console.log(`席替え完了。前回と同じ席: ${m.sameSeat}人、前回隣接が再現: ${m.adjReunion}ペア、ハード制約: ${m.hardConstraintMet ? '達成' : '部分達成'}`);
+  }
+});
+
+// ---- 席クリック ----
+// モードに応じて分岐:
+//   - sortPreview中: 反応しない
+//   - swapMode中: 入れ替えモーダルを開く(固定席は不可)
+//   - 通常モード: トグル式の固定/解除
+$('seatGrid').addEventListener('click', (e) => {
+  if (sortPreviewLayout) return; // プレビュー中はクリック不可
+  const seatEl = e.target.closest('.seat');
+  if (!seatEl) return;
+  const r = parseInt(seatEl.dataset.r);
+  const c = parseInt(seatEl.dataset.c);
+  const key = `${r},${c}`;
+
+  if (swapMode) {
+    // 固定席はクリック不可
+    if (fixedAssignments[key]) {
+      // 何もしない(または通知)
+      return;
+    }
+    openSwapModal(r, c);
+    return;
+  }
+
+  // ---- 通常モード: 固定化トグル ----
+  // 既に固定されている → 解除
+  if (fixedAssignments[key]) {
+    delete fixedAssignments[key];
+    saveFixedAssignments();
+    renderGrid(currentLayout, currentView);
+    updateStats();
+    return;
+  }
+
+  // この席に現在割り当てられている生徒を取得
+  let occupant = null;
+  if (currentLayout) {
+    const seat = currentLayout.seats.find(s => s.r === r && s.c === c);
+    if (seat && seat.name) {
+      occupant = { num: seat.num, name: seat.name, kana: seat.kana };
+    }
+  }
+
+  if (occupant) {
+    // 抽選結果の生徒をそのまま固定化
+    for (const k in fixedAssignments) {
+      if (fixedAssignments[k].name === occupant.name) delete fixedAssignments[k];
+    }
+    fixedAssignments[key] = occupant;
+    saveFixedAssignments();
+    renderGrid(currentLayout, currentView);
+    updateStats();
+  } else {
+    // 空席 → モーダルで生徒を選んで割り当て(固定席として)
+    openSeatModal(r, c);
+  }
+});
+
+// ---- 入れ替えモーダル ----
+// 席Xをクリックして生徒Aを選んだとき:
+// - 席XがもともとBさん → BさんはAさんがいた席Yに移動 (スワップ)
+// - 席Xが空席 → 単にその席にAさんを配置
+// - Aさんがどの席にもいない場合(空席に入っている人がいない) → 単に配置
+// - Aさんが固定席にいる場合は除外
+function openSwapModal(r, c) {
+  const key = `${r},${c}`;
+  const persons = getNameList();
+  if (!currentLayout) {
+    alert('先に抽選または並べ替えを実行してから入れ替えを行ってください');
+    return;
+  }
+
+  // 現在この席にいる生徒
+  const seatHere = currentLayout.seats.find(s => s.r === r && s.c === c);
+  const occupantHere = seatHere && seatHere.name ? seatHere.name : null;
+
+  // 選択肢として表示する生徒: 名簿全員。ただし、固定席に座っている生徒は除外する
+  // (固定席の生徒を入れ替えると固定が壊れるため)
+  const fixedNames = new Set();
+  for (const k in fixedAssignments) {
+    fixedNames.add(fixedAssignments[k].name);
+  }
+  // 自分自身(現在この席にいる人)を入れ替え対象から除外する選択もあるが、
+  // 「入れ替えキャンセル」ボタンで戻れるので、自分自身は表示しない
+  const available = persons.filter(p =>
+    !fixedNames.has(p.name) && p.name !== occupantHere
+  );
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  let html = '';
+  if (occupantHere) {
+    html += `<h3>「${occupantHere}」と入れ替える生徒を選択</h3>`;
+    html += `<div style="font-size: 12px; color: #666; margin-bottom: 10px;">選んだ生徒が他の席にいる場合、「${occupantHere}」がその席に移動します。</div>`;
+  } else {
+    html += `<h3>この空席に配置する生徒を選択</h3>`;
+  }
+  html += `<div class="student-list">`;
+  if (available.length === 0) {
+    html += `<div class="empty-msg">入れ替え可能な生徒がいません</div>`;
+  } else {
+    available.forEach((p, idx) => {
+      // その生徒が今どこにいるかを表示
+      const theirSeat = currentLayout.seats.find(s => s.name === p.name);
+      const locationLabel = theirSeat ? '配置済み' : '未配置';
+      html += `<button class="student-item" data-idx="${idx}">
+        <span class="num">${p.num || ''}</span>
+        <span style="flex:1; text-align:left;">
+          ${p.kana ? `<span class="kana">${p.kana}</span>` : ''}
+          <span>${p.name}</span>
+        </span>
+        <span style="font-size: 10px; color: #888;">${locationLabel}</span>
+      </button>`;
+    });
+  }
+  html += `</div>`;
+  html += `<div class="modal-actions"><button id="modalCancel">キャンセル</button></div>`;
+  modal.innerHTML = html;
+  backdrop.appendChild(modal);
+  document.body.appendChild(backdrop);
+
+  modal.querySelectorAll('.student-item').forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      doSwap(r, c, available[idx]);
+      document.body.removeChild(backdrop);
+    });
+  });
+  modal.querySelector('#modalCancel').addEventListener('click', () => {
+    document.body.removeChild(backdrop);
+  });
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) document.body.removeChild(backdrop);
+  });
+}
+
+// 入れ替え実行
+function doSwap(targetR, targetC, newPerson) {
+  if (!currentLayout) return;
+  const targetKey = `${targetR},${targetC}`;
+  const seatsList = currentLayout.seats;
+
+  // 現在の状態
+  const targetSeat = seatsList.find(s => s.r === targetR && s.c === targetC);
+  const occupantHereName = targetSeat ? targetSeat.name : null;
+  // newPersonが今いる席
+  const newPersonOldSeat = seatsList.find(s => s.name === newPerson.name);
+
+  // 1) targetSeatにnewPersonを入れる
+  targetSeat.name = newPerson.name;
+  targetSeat.num = newPerson.num;
+  targetSeat.kana = newPerson.kana;
+  targetSeat.score = newPerson.score != null ? newPerson.score : null;
+  // targetSeat.fixed は そのまま
+
+  // 2) newPersonがもといた席に、もとtargetSeatにいた生徒を入れる(スワップ)
+  //    新規配置の場合(newPersonがどこにもいなかった)はスキップ
+  //    また、newPersonOldSeat === targetSeat の場合もスキップ(同じ席)
+  if (newPersonOldSeat && newPersonOldSeat !== targetSeat) {
+    if (occupantHereName) {
+      // スワップ: もとtargetにいた生徒のフルデータを名簿から探す
+      const persons = getNameList();
+      const occupantData = persons.find(p => p.name === occupantHereName);
+      newPersonOldSeat.name = occupantData ? occupantData.name : occupantHereName;
+      newPersonOldSeat.num = occupantData ? occupantData.num : null;
+      newPersonOldSeat.kana = occupantData ? occupantData.kana : null;
+      newPersonOldSeat.score = occupantData && occupantData.score != null ? occupantData.score : null;
+    } else {
+      // targetはもと空席 → newPersonOldSeatを空席にする
+      newPersonOldSeat.name = null;
+      newPersonOldSeat.num = null;
+      newPersonOldSeat.kana = null;
+      newPersonOldSeat.score = null;
+    }
+  }
+
+  // 保存して再描画
+  saveLastLayout(currentLayout);
+  renderGrid(currentLayout, currentView);
+  updateStats();
+}
+
+// 生徒選択モーダルを開く (空席をクリックしたとき)
+function openSeatModal(r, c) {
+  const key = `${r},${c}`;
+  const persons = getNameList();
+  // 既に固定席に割り当てられた生徒は除外
+  const usedNames = new Set();
+  for (const k in fixedAssignments) {
+    if (k !== key) usedNames.add(fixedAssignments[k].name);
+  }
+  const available = persons.filter(p => !usedNames.has(p.name));
+  const currentlyAssigned = fixedAssignments[key];
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  let html = `<h3>この席に割り当てる生徒を選択</h3>`;
+  html += `<div class="student-list">`;
+  if (available.length === 0) {
+    html += `<div class="empty-msg">割当可能な生徒がいません</div>`;
+  } else {
+    available.forEach((p, idx) => {
+      const isCurrent = currentlyAssigned && currentlyAssigned.name === p.name;
+      html += `<button class="student-item" data-idx="${idx}" style="${isCurrent ? 'background: #fff7e6; border-color: #d4a017;' : ''}">
+        <span class="num">${p.num || ''}</span>
+        <span>
+          ${p.kana ? `<span class="kana">${p.kana}</span>` : ''}
+          <span>${p.name}</span>
+        </span>
+      </button>`;
+    });
+  }
+  html += `</div>`;
+  html += `<div class="modal-actions">`;
+  if (currentlyAssigned) {
+    html += `<button id="modalClear">この席の割当を解除</button>`;
+  }
+  html += `<button id="modalCancel">キャンセル</button></div>`;
+  modal.innerHTML = html;
+  backdrop.appendChild(modal);
+  document.body.appendChild(backdrop);
+
+  modal.querySelectorAll('.student-item').forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      fixedAssignments[key] = available[idx];
+      saveFixedAssignments();
+      document.body.removeChild(backdrop);
+      renderGrid(currentLayout, currentView);
+      updateStats();
+    });
+  });
+  if (modal.querySelector('#modalClear')) {
+    modal.querySelector('#modalClear').addEventListener('click', () => {
+      delete fixedAssignments[key];
+      saveFixedAssignments();
+      document.body.removeChild(backdrop);
+      renderGrid(currentLayout, currentView);
+      updateStats();
+    });
+  }
+  modal.querySelector('#modalCancel').addEventListener('click', () => {
+    document.body.removeChild(backdrop);
+  });
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) document.body.removeChild(backdrop);
+  });
+}
+
+$('viewStudent').addEventListener('click', () => {
+  currentView = 'student';
+  $('viewStudent').classList.add('active');
+  $('viewTeacher').classList.remove('active');
+  renderGrid(currentLayout, currentView);
+});
+
+$('viewTeacher').addEventListener('click', () => {
+  currentView = 'teacher';
+  $('viewTeacher').classList.add('active');
+  $('viewStudent').classList.remove('active');
+  renderGrid(currentLayout, currentView);
+});
+
+// ---- 印刷 ----
+$('printBtn').addEventListener('click', () => {
+  if (!currentLayout) {
+    alert('先に席替えを実行してください');
+    return;
+  }
+  buildPrintArea();
+  document.body.classList.add('printing');
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing'), 500);
+  }, 100);
+});
+
+function buildPrintArea() {
+  const printArea = $('printArea');
+  printArea.innerHTML = '';
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+
+  // 生徒側
+  const page1 = document.createElement('div');
+  page1.className = 'print-page';
+  page1.innerHTML = `
+    <div class="print-title">席配置（${dateStr}）</div>
+    <div class="teacher-desk">教卓</div>
+    <div class="seat-grid" id="printGridStudent"></div>
+  `;
+  printArea.appendChild(page1);
+
+  // 教師側
+  const page2 = document.createElement('div');
+  page2.className = 'print-page';
+  page2.innerHTML = `
+    <div class="print-title">席配置（${dateStr}）— 教師側から</div>
+    <div class="seat-grid" id="printGridTeacher"></div>
+    <div class="teacher-desk bottom">教卓</div>
+  `;
+  printArea.appendChild(page2);
+
+  fillPrintGrid('printGridStudent', currentLayout, 'student');
+  fillPrintGrid('printGridTeacher', currentLayout, 'teacher');
+}
+
+function fillPrintGrid(elId, layout, view) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  const { cols, colHeights, maxRows, seats } = layout;
+  const seatMap = {};
+  seats.forEach(s => { seatMap[`${s.r},${s.c}`] = s; });
+
+  // 印刷時のセルサイズを動的に決定
+  // A4横: 約277mm × 190mm 使用可能(マージン除く、タイトル&教卓分も差し引く)
+  // 横方向: 約260mm 使用可能 → 1セル = min(130px相当, 260/cols mm)
+  // 縦方向: 約160mm 使用可能 → 1セル = min(70px相当, 160/maxRows mm)
+  // 1mm ≈ 3.78px (96dpi基準)
+  const maxWidthMm = 260;
+  const maxHeightMm = 150;
+  const idealWmm = Math.min(35, maxWidthMm / cols);  // 1セル理想35mm程度
+  const idealHmm = Math.min(20, maxHeightMm / maxRows); // 1セル理想20mm程度
+  const cellW = `${idealWmm}mm`;
+  const cellH = `${idealHmm}mm`;
+
+  el.style.gridTemplateColumns = `repeat(${cols}, ${cellW})`;
+  el.style.gridTemplateRows = `repeat(${maxRows}, ${cellH})`;
+  el.style.display = 'grid';
+  el.style.gap = '2mm';
+  el.style.justifyContent = 'center';
+
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < colHeights[c]; r++) {
+      const seat = seatMap[`${r},${c}`];
+      const cell = makePrintSeatCell(seat, idealHmm);
+      if (view === 'student') {
+        cell.style.gridColumn = (c + 1);
+        cell.style.gridRow = (r + 1);
+      } else {
+        cell.style.gridColumn = (cols - c);
+        cell.style.gridRow = (maxRows - r);
+      }
+      el.appendChild(cell);
+    }
+  }
+}
+
+// 印刷用のセル: フォントサイズを動的に
+function makePrintSeatCell(seatData, cellHmm) {
+  const div = document.createElement('div');
+  const name = seatData ? seatData.name : null;
+  const num = seatData ? seatData.num : null;
+  const kana = seatData ? seatData.kana : null;
+  const isFixed = seatData ? !!seatData.fixed : false;
+  div.className = 'seat' + (name ? '' : ' empty') + (isFixed ? ' fixed' : '');
+  // フォントサイズはセル高さに応じて調整
+  const nameFs = Math.max(8, Math.min(13, cellHmm * 0.55));
+  const kanaFs = Math.max(6, Math.min(8, cellHmm * 0.3));
+  const numFs = Math.max(8, Math.min(11, cellHmm * 0.5));
+  if (name) {
+    div.innerHTML = `
+      <div class="student-num" style="font-size: ${numFs}pt;">${num || ''}</div>
+      <div class="name-block">
+        <div class="kana" style="font-size: ${kanaFs}pt;">${kana || ''}</div>
+        <div class="name" style="font-size: ${nameFs}pt;">${name}</div>
+      </div>
+    `;
+  } else {
+    div.innerHTML = `<div class="name-block"><div class="name" style="font-size: ${nameFs}pt;">空席</div></div>`;
+  }
+  return div;
+}
+
+// ---- エクスポート ----
+$('exportBtn').addEventListener('click', () => {
+  if (!currentLayout) {
+    alert('先に席替えを実行してください');
+    return;
+  }
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const fname = `席替え_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.json`;
+  const data = {
+    version: 3,
+    exportedAt: now.toISOString(),
+    namelistText: $('namelist').value,
+    layout: currentLayout,
+    fixedAssignments: fixedAssignments
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fname;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ---- インポート ----
+$('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.layout || !data.layout.seats) throw new Error('形式が不正です');
+      currentLayout = data.layout;
+      $('cols').value = data.layout.cols;
+      if (Array.isArray(data.layout.colHeights)) {
+        $('colHeights').value = data.layout.colHeights.join(',');
+      } else if (data.layout.rows) {
+        $('colHeights').value = Array(data.layout.cols).fill(data.layout.rows).join(',');
+        currentLayout.colHeights = Array(data.layout.cols).fill(data.layout.rows);
+        currentLayout.maxRows = data.layout.rows;
+      }
+      if (data.namelistText) {
+        $('namelist').value = data.namelistText;
+      } else if (data.namelist) {
+        $('namelist').value = data.namelist.map(n =>
+          typeof n === 'string' ? n : `${n.num || ''}\t${n.name || ''}\t${n.kana || ''}`
+        ).join('\n');
+      }
+      // 固定席は読み込んだ配置からは推測しない(意図しない固定を防ぐため)
+      // ユーザーが必要なら明示的に固定席を設定し直す
+      fixedAssignments = {};
+      // ただし、もしfixedAssignmentsがJSONに含まれていれば復元
+      if (data.fixedAssignments && typeof data.fixedAssignments === 'object') {
+        fixedAssignments = data.fixedAssignments;
+      }
+      saveFixedAssignments();
+      // 読み込んだ配置は localStorage にも保存 (次回起動時の起点となる)
+      saveLastLayout(currentLayout);
+      updateStats();
+      renderGrid(currentLayout, currentView);
+      updateHistoryInfo();
+      alert('読み込みました。次の抽選では、この配置が「前回」として考慮されます。');
+    } catch (err) {
+      alert('ファイルの読み込みに失敗しました: ' + err.message);
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+// ---- 出席番号順の並べ替え ----
+// validSeatsを並べる順序を返す関数
+function getSeatOrder(cfg, pattern) {
+  const seats = cfg.validSeats;
+  // パターンごとに席を並べる
+  // r=0が教卓側(前), c=0が左(生徒視点)
+  // パターンA: 左上から右へ、上から下へ → r昇順、c昇順 (横書き読み)
+  // パターンB: 右上から左へ、上から下へ → r昇順、c降順 (添付画像と同じ)
+  // パターンC: 左上から下へ、その後右の列へ → c昇順、r昇順
+  // パターンD: 右上から下へ、その後左の列へ → c降順、r昇順
+  const sorted = [...seats];
+  if (pattern === 'A') {
+    sorted.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  } else if (pattern === 'B') {
+    sorted.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  } else if (pattern === 'C') {
+    sorted.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  } else if (pattern === 'D') {
+    sorted.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  }
+  return sorted;
+}
+
+// 並べ替えプレビューを生成して表示
+function showSortPreview(patternIdx) {
+  const persons = getNameList();
+  if (persons.length === 0) {
+    alert('名簿を入力してください');
+    return;
+  }
+  const cfg = getGridConfig();
+  if (cfg.totalSeats === 0) {
+    alert('座席が設定されていません');
+    return;
+  }
+  const pattern = SORT_PATTERNS[patternIdx];
+  const order = getSeatOrder(cfg, pattern.id);
+  // 名簿の順番でorderの席に割り当てる
+  const seats = [];
+  // 全validSeatsをまずnullで埋める
+  const assigned = {};
+  for (let i = 0; i < order.length; i++) {
+    const [r, c] = order[i];
+    const p = i < persons.length ? persons[i] : null;
+    assigned[`${r},${c}`] = p;
+  }
+  for (const [r, c] of cfg.validSeats) {
+    const p = assigned[`${r},${c}`];
+    seats.push({
+      r, c,
+      name: p ? p.name : null,
+      num: p ? p.num : null,
+      kana: p ? p.kana : null,
+      fixed: false
+    });
+  }
+  sortPreviewLayout = {
+    cols: cfg.cols,
+    colHeights: cfg.colHeights,
+    maxRows: cfg.maxRows,
+    seats
+  };
+  $('sortPatternLabel').textContent = pattern.label;
+  $('sortModeHelp').style.display = 'block';
+  $('commitSortBtn').style.display = '';
+  renderGrid(currentLayout, currentView);
+}
+
+$('sortBtn').addEventListener('click', () => {
+  // 入れ替えモード中なら終了する
+  if (swapMode) exitSwapMode();
+  // 次のパターンへ
+  sortPatternIndex = (sortPatternIndex + 1) % SORT_PATTERNS.length;
+  showSortPreview(sortPatternIndex);
+});
+
+$('commitSortBtn').addEventListener('click', () => {
+  if (!sortPreviewLayout) return;
+  // プレビューを正式な配置として確定
+  currentLayout = sortPreviewLayout;
+  saveLastLayout(currentLayout);
+  // プレビュー状態を解除
+  sortPreviewLayout = null;
+  sortPatternIndex = -1;
+  $('sortModeHelp').style.display = 'none';
+  $('commitSortBtn').style.display = 'none';
+  // 固定席もクリアするかは判断: 既存の固定席が新配置と矛盾する場合があるので
+  // 矛盾する固定席だけ整理する(cleanupFixedAssignments的)
+  // ここではユーザーの意図を尊重し、固定席はそのまま保持(席があれば残る)
+  renderGrid(currentLayout, currentView);
+  updateHistoryInfo();
+  updateStats();
+});
+
+// ---- 入れ替えモード ----
+function enterSwapMode() {
+  if (!currentLayout) {
+    alert('入れ替えるには、先に抽選または並べ替えを実行してください');
+    return;
+  }
+  // 並べ替えプレビュー中なら強制終了
+  if (sortPreviewLayout) {
+    sortPreviewLayout = null;
+    sortPatternIndex = -1;
+    $('sortModeHelp').style.display = 'none';
+    $('commitSortBtn').style.display = 'none';
+  }
+  swapMode = true;
+  $('swapModeBtn').classList.add('active');
+  $('swapModeBtn').textContent = '✅ 入れ替えを終了';
+  $('swapModeHelp').style.display = 'block';
+  $('normalModeHelp').style.display = 'none';
+  renderGrid(currentLayout, currentView);
+}
+
+function exitSwapMode() {
+  swapMode = false;
+  $('swapModeBtn').classList.remove('active');
+  $('swapModeBtn').textContent = '🔄 席配置プレビュー（入れ替え）';
+  $('swapModeHelp').style.display = 'none';
+  $('normalModeHelp').style.display = 'block';
+  renderGrid(currentLayout, currentView);
+}
+
+$('swapModeBtn').addEventListener('click', () => {
+  if (swapMode) {
+    exitSwapMode();
+  } else {
+    enterSwapMode();
+  }
+});
+
+// ---- 履歴クリア ----
+$('clearHistoryBtn').addEventListener('click', () => {
+  if (confirm('保存された前回の配置をクリアしますか?\n(次の席替えは履歴を考慮しない完全ランダムになります)')) {
+    localStorage.removeItem(STORAGE_KEY);
+    currentLayout = null;
+    renderGrid(null, currentView);
+    updateHistoryInfo();
+    updateStats();
+  }
+});
+
+// ---- 初期化 ----
+// localStorageから前回の配置を復元
+(function initFromStorage() {
+  const last = loadLastLayout();
+  if (last && last.seats && last.cols) {
+    currentLayout = last;
+    $('cols').value = last.cols;
+    if (Array.isArray(last.colHeights)) {
+      $('colHeights').value = last.colHeights.join(',');
+    }
+  }
+  // 固定席も復元
+  fixedAssignments = loadFixedAssignments();
+})();
+updateStats();
+updateHistoryInfo();
+renderGrid(currentLayout, currentView);
+</script>
+</body>
+</html>
